@@ -1,10 +1,10 @@
-import OpenAI from "openai";
 import { z } from "zod";
 import { leadExtractionPrompt, systemPrompt } from "@/lib/prompts";
 import type { Lead } from "@/lib/types";
 import { productKnowledgeText } from "@/data/products";
 import { buildRagContext, searchRelevantChunks } from "@/lib/vector-search";
 import { saveConversationMessage, saveOrUpdateLead } from "@/lib/supabase-data";
+import { generateChatResponse, type LlmProvider } from "@/lib/llm";
 
 export type ChatMessage = {
   role: "user" | "assistant";
@@ -29,7 +29,9 @@ export type ChatResult = {
   sources: { source: string; score: number; text: string }[];
   lead: Lead | null;
   leadSaved: boolean;
-  mode: "openai" | "offline";
+  mode: LlmProvider;
+  provider: LlmProvider;
+  model: string;
 };
 
 function offlineAnswer(question: string, context: string, hasSources: boolean) {
@@ -61,49 +63,21 @@ function offlineAnswer(question: string, context: string, hasSources: boolean) {
   ].join("\n");
 }
 
-async function callOpenAI(messages: { role: "system" | "user" | "assistant"; content: string }[]) {
-  const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY });
-  const response = await client.chat.completions.create({
-    model: process.env.OPENAI_MODEL ?? "gpt-4o-mini",
-    temperature: 0.2,
-    messages
-  });
-  return response.choices[0]?.message?.content?.trim() ?? "";
-}
-
-async function extractLead(messages: ChatMessage[], answer: string): Promise<Lead | null> {
+async function extractLead(messages: ChatMessage[], answer: string, provider?: string): Promise<Lead | null> {
   const transcript = [...messages, { role: "assistant" as const, content: answer }]
     .map((message) => `${message.role}: ${message.content}`)
     .join("\n");
 
-  if (!process.env.OPENAI_API_KEY) {
-    const text = transcript;
-    const emailMatch = text.match(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
-    const contactMatch = text.match(/(?:电话|手机|微信|邮箱|email|phone|tel)(?:\s+is)?[:：\s]*([A-Za-z0-9@._+\-\u4e00-\u9fa5]{5,})/i);
-    const capacityMatch = text.match(/(\d+\s*(?:kg\/h|公斤\/小时|吨\/天|t\/d|台|kg|公斤))/i);
-    const productMatch = text.match(/(破碎机|混料机|冷却塔|吸料机|上料机|生产线|crusher|mixer|cooling tower|loader)/i);
-    const materialMatch = text.match(/\b(PP|PE|ABS|PC|PET|PVC|PA|PS)\b/i);
-    if (!contactMatch && !capacityMatch && !productMatch) return null;
-    return {
-      customerName: "",
-      companyName: "",
-      contactMethod: emailMatch?.[0] ?? contactMatch?.[1] ?? "",
-      productInterest: productMatch?.[1] ?? "",
-      materialType: materialMatch?.[1]?.toUpperCase() ?? "",
-      requiredCapacity: capacityMatch?.[1] ?? "",
-      budgetRange: "",
-      urgency: "",
-      notes: "Offline extraction; please review manually.",
-      conversationSummary: transcript.slice(-900)
-    };
-  }
-
   try {
-    const raw = await callOpenAI([
-      { role: "system", content: leadExtractionPrompt },
-      { role: "user", content: transcript }
-    ]);
-    const parsed = leadSchema.parse(JSON.parse(raw));
+    const response = await generateChatResponse({
+      provider,
+      temperature: 0,
+      messages: [
+        { role: "system", content: leadExtractionPrompt },
+        { role: "user", content: transcript }
+      ]
+    });
+    const parsed = leadSchema.parse(JSON.parse(response.content));
     const usefulFields = [
       parsed.contactMethod,
       parsed.productInterest,
@@ -118,7 +92,7 @@ async function extractLead(messages: ChatMessage[], answer: string): Promise<Lea
   }
 }
 
-export async function answerChat(messages: ChatMessage[], sessionId = crypto.randomUUID()): Promise<ChatResult> {
+export async function answerChat(messages: ChatMessage[], sessionId = crypto.randomUUID(), provider?: string, model?: string): Promise<ChatResult> {
   const latest = messages.at(-1)?.content ?? "";
   await saveConversationMessage(sessionId, "user", latest);
 
@@ -126,8 +100,11 @@ export async function answerChat(messages: ChatMessage[], sessionId = crypto.ran
   const context = buildRagContext(retrieved);
   const hasSources = retrieved.length > 0;
 
-  const answer = process.env.OPENAI_API_KEY
-    ? await callOpenAI([
+  const response = await generateChatResponse({
+    provider,
+    model,
+    temperature: 0.2,
+    messages: [
         { role: "system", content: systemPrompt },
         {
           role: "user",
@@ -138,10 +115,11 @@ export async function answerChat(messages: ChatMessage[], sessionId = crypto.ran
           ].join("\n\n")
         },
         ...messages
-      ])
-    : offlineAnswer(latest, context, hasSources);
+      ]
+  });
+  const answer = response.content || offlineAnswer(latest, context, hasSources);
 
-  const lead = await extractLead(messages, answer);
+  const lead = await extractLead(messages, answer, response.provider);
   let leadSaved = false;
   if (lead) {
     const savedLeadId = await saveOrUpdateLead(lead);
@@ -159,6 +137,8 @@ export async function answerChat(messages: ChatMessage[], sessionId = crypto.ran
     })),
     lead,
     leadSaved,
-    mode: process.env.OPENAI_API_KEY ? "openai" : "offline"
+    mode: response.provider,
+    provider: response.provider,
+    model: response.model
   };
 }

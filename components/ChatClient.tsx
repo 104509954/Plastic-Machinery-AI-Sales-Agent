@@ -3,10 +3,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Bot, CheckCircle2, Database, Loader2, Send, Sparkles, UserRound } from "lucide-react";
 import type { Lead } from "@/lib/types";
+import type { LlmProvider } from "@/lib/llm/types";
 
 type Message = {
   role: "user" | "assistant";
   content: string;
+  provider?: LlmProvider;
 };
 
 type Source = {
@@ -25,6 +27,7 @@ const suggestedQuestions = [
 
 export function ChatClient() {
   const [sessionId] = useState(() => crypto.randomUUID());
+  const [provider, setProvider] = useState<LlmProvider>("openai");
   const [messages, setMessages] = useState<Message[]>([
     {
       role: "assistant",
@@ -36,7 +39,7 @@ export function ChatClient() {
   const [lead, setLead] = useState<Lead | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
-  const [mode, setMode] = useState<"openai" | "offline" | "unknown">("unknown");
+  const [mode, setMode] = useState<LlmProvider | "unknown">("unknown");
   const scrollRef = useRef<HTMLDivElement>(null);
 
   const chatMessages = useMemo(() => messages.filter((message) => message.role !== "assistant" || message.content), [messages]);
@@ -61,12 +64,14 @@ export function ChatClient() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           session_id: sessionId,
+          provider,
           messages: nextMessages.filter((message) => message.role !== "assistant" || !message.content.startsWith("你好"))
         })
       });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error ?? "Chat failed");
-      setMessages([...nextMessages, { role: "assistant", content: data.answer }]);
+      const responseProvider = data.provider ?? data.mode ?? provider;
+      setMessages([...nextMessages, { role: "assistant", content: data.answer, provider: responseProvider }]);
       setSources(data.sources ?? []);
       if (data.lead) setLead(data.lead);
       if (data.mode) setMode(data.mode);
@@ -92,9 +97,21 @@ export function ChatClient() {
               <p className="text-sm text-slate-500">RAG product advisor · lead capture · quotation prep</p>
             </div>
           </div>
-          <div className={`hidden items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold md:flex ${mode === "openai" ? "bg-emerald-100 text-emerald-700" : "bg-amber-100 text-amber-700"}`}>
-            <span className={`h-2 w-2 rounded-full ${mode === "openai" ? "bg-emerald-500" : "bg-amber-500"}`} />
-            {mode === "openai" ? "OpenAI API connected" : "Offline demo mode"}
+          <div className="hidden items-center gap-3 md:flex">
+            <label className="sr-only" htmlFor="provider-select">LLM provider</label>
+            <select
+              id="provider-select"
+              value={provider}
+              onChange={(event) => setProvider(event.target.value as LlmProvider)}
+              className="focus-ring rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm"
+            >
+              <option value="openai">ChatGPT / OpenAI</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
+            <div className={`items-center gap-2 rounded-full px-3 py-1.5 text-xs font-semibold md:flex ${mode === "unknown" ? "bg-slate-100 text-slate-600" : "bg-emerald-100 text-emerald-700"}`}>
+              <span className={`h-2 w-2 rounded-full ${mode === "unknown" ? "bg-slate-400" : "bg-emerald-500"}`} />
+              {mode === "deepseek" ? "DeepSeek selected" : mode === "openai" ? "OpenAI selected" : "Provider ready"}
+            </div>
           </div>
         </div>
         <div ref={scrollRef} className="flex-1 space-y-5 overflow-y-auto px-4 py-6 md:px-8">
@@ -105,12 +122,19 @@ export function ChatClient() {
                   <Bot size={18} aria-hidden />
                 </div>
               )}
-              <div
-                className={`max-w-[min(760px,82%)] whitespace-pre-wrap rounded-[22px] px-4 py-3 text-[15px] leading-7 shadow-sm ${
-                  message.role === "user" ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-800"
-                }`}
-              >
-                {message.content}
+              <div className={`max-w-[min(760px,82%)] ${message.role === "user" ? "items-end" : "items-start"} flex flex-col gap-1`}>
+                <div
+                  className={`whitespace-pre-wrap rounded-[22px] px-4 py-3 text-[15px] leading-7 shadow-sm ${
+                    message.role === "user" ? "bg-slate-900 text-white" : "border border-slate-200 bg-white text-slate-800"
+                  }`}
+                >
+                  {message.content}
+                </div>
+                {message.role === "assistant" && message.provider && (
+                  <span className="px-2 text-xs font-medium text-slate-400">
+                    Generated by {message.provider === "deepseek" ? "DeepSeek" : "OpenAI"}
+                  </span>
+                )}
               </div>
               {message.role === "user" && (
                 <div className="mt-1 grid h-9 w-9 shrink-0 place-items-center rounded-2xl bg-slate-200 text-slate-700">
@@ -138,6 +162,15 @@ export function ChatClient() {
             </div>
           )}
           <div className="mb-3 flex gap-2 overflow-x-auto pb-1">
+            <select
+              value={provider}
+              onChange={(event) => setProvider(event.target.value as LlmProvider)}
+              className="focus-ring shrink-0 rounded-full border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 shadow-sm md:hidden"
+              aria-label="LLM provider"
+            >
+              <option value="openai">ChatGPT / OpenAI</option>
+              <option value="deepseek">DeepSeek</option>
+            </select>
             {suggestedQuestions.map((question) => (
               <button
                 type="button"
@@ -178,7 +211,7 @@ export function ChatClient() {
               <Send size={16} aria-hidden />
             </button>
           </form>
-          <p className="mt-2 px-2 text-xs text-slate-400">Enter 发送，Shift + Enter 换行。真实 OpenAI 回答需要在 `.env` 设置 `OPENAI_API_KEY` 后重启服务。</p>
+          <p className="mt-2 px-2 text-xs text-slate-400">Enter 发送，Shift + Enter 换行。ChatGPT 使用 OpenAI key，DeepSeek 使用 DeepSeek key；embedding 暂时继续使用 OpenAI。</p>
         </div>
       </section>
 

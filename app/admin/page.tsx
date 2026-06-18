@@ -1,11 +1,14 @@
 import Link from "next/link";
 import { StatCard } from "@/components/StatCard";
 import { getAdminStats } from "@/lib/supabase-data";
+import { getDefaultLlmProvider, getProviderStatuses } from "@/lib/llm";
 
 export const dynamic = "force-dynamic";
 
 export default async function AdminPage() {
   const stats = await getAdminStats();
+  const defaultProvider = getDefaultLlmProvider();
+  const providerStatuses = getProviderStatuses();
 
   return (
     <div className="space-y-5">
@@ -24,6 +27,31 @@ export default async function AdminPage() {
         <StatCard label="Uploaded documents" value={String(stats.documents)} note="Stored in Supabase documents table." />
         <StatCard label="Vector chunks" value={String(stats.chunks)} note="Stored in Supabase pgvector." />
         <StatCard label="Collected leads" value={String(stats.leads)} note="Saved to Supabase leads table." />
+      </section>
+
+      <section className="rounded border border-slate-200 bg-white p-4 shadow-panel">
+        <div className="flex flex-col gap-1 md:flex-row md:items-end md:justify-between">
+          <div>
+            <h3 className="font-bold text-ink">Model settings</h3>
+            <p className="text-sm text-steel">Default provider: <span className="font-semibold text-ink">{defaultProvider === "deepseek" ? "DeepSeek" : "ChatGPT / OpenAI"}</span></p>
+          </div>
+          <p className="text-xs font-semibold uppercase text-slate-400">Chat provider only · embeddings use OpenAI</p>
+        </div>
+        <div className="mt-4 grid gap-3 md:grid-cols-2">
+          {providerStatuses.map((status) => (
+            <div key={status.provider} className="rounded border border-slate-200 bg-slate-50 p-3">
+              <div className="flex items-center justify-between gap-3">
+                <p className="font-semibold text-ink">{status.label}</p>
+                <span className={`rounded-full px-2.5 py-1 text-xs font-bold ${status.configured ? "bg-emerald-100 text-emerald-700" : "bg-rose-100 text-rose-700"}`}>
+                  {status.configured ? "Configured" : "Not configured"}
+                </span>
+              </div>
+              <p className="mt-2 text-sm text-steel">Current provider status: {status.provider === defaultProvider ? "Default" : "Available when selected"}</p>
+              <p className="text-sm text-steel">Default model: {status.defaultModel}</p>
+              <p className="text-sm text-steel">{status.provider === "deepseek" ? "DEEPSEEK_API_KEY" : "OPENAI_API_KEY"}: {status.configured ? "Configured" : "Not configured"}</p>
+            </div>
+          ))}
+        </div>
       </section>
 
       <section className="grid gap-5 lg:grid-cols-2">
