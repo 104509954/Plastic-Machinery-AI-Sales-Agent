@@ -28,7 +28,7 @@ export default function HomePage() {
           {[
             ["Sales engineer behavior", "Asks for material, capacity, factory situation and budget before recommending."],
             ["RAG knowledge base", "Uses uploaded PDF, DOCX and TXT product documents with source references."],
-            ["Lead capture", "Extracts buyer information and saves it to a local SQLite database."]
+            ["Lead capture", "Extracts buyer information and saves it to Supabase PostgreSQL."]
           ].map(([title, body]) => (
             <div key={title} className="rounded border border-slate-200 bg-slate-50 p-4">
               <h3 className="font-semibold text-ink">{title}</h3>
@@ -40,7 +40,7 @@ export default function HomePage() {
 
       <section className="grid gap-4 md:grid-cols-3">
         <StatCard label="Product categories" value="5" note="Crusher, mixer, cooling tower, loader, production line." />
-        <StatCard label="Document formats" value="PDF / DOCX / TXT" note="Parsed, chunked, embedded and retrieved locally." />
+        <StatCard label="Document formats" value="PDF / DOCX / TXT" note="Parsed, chunked, embedded and retrieved with Supabase pgvector." />
         <StatCard label="Default language" value="中文" note="English is supported when customers ask in English." />
       </section>
 
