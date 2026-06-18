@@ -64,16 +64,20 @@ export async function searchRelevantChunks(query: string, limit = 5) {
   if (!isSupabaseConfigured()) return [];
 
   const supabase = getSupabaseAdmin();
-  const embedding = await createEmbedding(query);
-  const { data, error } = await supabase.rpc("match_document_chunks", {
-    query_embedding: embedding,
-    match_count: limit
-  });
+  try {
+    const embedding = await createEmbedding(query);
+    const { data, error } = await supabase.rpc("match_document_chunks", {
+      query_embedding: embedding,
+      match_count: limit
+    });
 
-  if (error) throw new Error(`Vector search failed: ${error.message}`);
+    if (error) throw new Error(`Vector search failed: ${error.message}`);
 
-  const matches = (data ?? []) as RelevantChunk[];
-  if (matches.length) return matches;
+    const matches = (data ?? []) as RelevantChunk[];
+    if (matches.length) return matches;
+  } catch (error) {
+    console.warn("Vector embedding search unavailable; falling back to latest document chunks.", error);
+  }
 
   const fallback = await supabase
     .from("document_chunks")
