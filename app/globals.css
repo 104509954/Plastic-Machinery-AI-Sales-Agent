@@ -1,0 +1,29 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+  background: #eef2f5;
+}
+
+body {
+  margin: 0;
+  color: #17212b;
+  background:
+    radial-gradient(circle at 20% 0%, rgba(31, 157, 122, 0.13), transparent 28rem),
+    radial-gradient(circle at 90% 10%, rgba(216, 153, 34, 0.12), transparent 24rem),
+    linear-gradient(180deg, #f8fafc 0%, #eef2f5 45%, #e9eef2 100%);
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", Arial, "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+
+button,
+input,
+textarea,
+select {
+  font: inherit;
+}
+
+.focus-ring {
+  @apply focus:outline-none focus:ring-2 focus:ring-mint focus:ring-offset-2;
+}

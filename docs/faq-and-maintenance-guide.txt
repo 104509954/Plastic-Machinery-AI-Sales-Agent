@@ -1,0 +1,18 @@
+FAQ and Maintenance Guide
+
+Q: Can you provide exact prices?
+A: Exact prices require model, capacity, material, configuration, voltage, destination and optional accessories. Without a price document, the AI assistant should not invent exact prices.
+
+Q: What information is needed for a crusher quotation?
+A: Material type, maximum waste size, required kg/h capacity, output particle size, voltage, factory location and whether conveyor or dust collection is needed.
+
+Q: What information is needed for cooling tower selection?
+A: Machine quantity, heat load or cooling water flow, inlet/outlet water temperature, local climate and installation space.
+
+Q: How should customers choose a loader?
+A: Confirm conveying distance, conveying height, material type, hourly usage and number of machines.
+
+After-sales service notes:
+- Provide installation guidance, operation training and spare parts list.
+- Keep maintenance records for blades, filters, pumps, belts and bearings.
+- For production line projects, prepare layout drawing and utility requirements before installation.

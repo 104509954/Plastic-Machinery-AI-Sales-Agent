@@ -1,0 +1,16 @@
+Complete Production Line Solution
+
+A complete plastic production line solution may include crusher, mixer, dryer, vacuum loader, cooling tower, conveying pipeline, control cabinet and installation guidance. It is suitable for new factories, capacity expansion and automation upgrades.
+
+Before preparing a solution, collect:
+- Main process: injection molding, extrusion, blow molding, recycling or granulation.
+- Material type and product type.
+- Target output per hour or per day.
+- Existing machines and factory layout.
+- Budget range and automation level.
+- Required after-sales service and installation support.
+
+Recommendation logic:
+- If the customer has only one or two machines, single auxiliary machines are usually enough.
+- If there are many machines or frequent material changes, central feeding and organized cooling should be considered.
+- If the request is complex, an engineer should review layout and calculate capacity before quotation.

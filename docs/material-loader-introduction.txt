@@ -1,0 +1,14 @@
+Vacuum Material Loader Introduction
+
+Vacuum material loaders move plastic pellets from storage barrels, dryers or central bins to machine hoppers. Standard loaders are suitable for one machine and short distance feeding. Central conveying systems are recommended when multiple machines need automatic material supply.
+
+Selection points:
+- Conveying distance and height.
+- Hourly material consumption.
+- Pellet, powder or regrind content.
+- Number of machines to feed.
+- Filter cleaning and dust control requirements.
+
+Common troubleshooting:
+- If the loader cannot suck material, check hose leakage, blocked filter, long pipe route or insufficient motor power.
+- If material bridges in the hopper, check pellet shape, moisture and discharge angle.

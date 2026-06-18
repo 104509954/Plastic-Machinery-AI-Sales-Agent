@@ -1,0 +1,15 @@
+Cooling Tower Introduction
+
+Cooling towers provide circulating cooling water for injection molding machines, extrusion lines, molds and hydraulic systems. Correct sizing depends on heat load, inlet and outlet water temperature, local wet bulb temperature and the number of production machines.
+
+Quotation information required:
+- Machine type and quantity.
+- Cooling water flow or equipment power.
+- Target outlet water temperature.
+- Local climate and installation location.
+- Water quality and maintenance preference.
+
+Maintenance:
+- Clean basin, filling material and spray nozzles.
+- Check fan, belt, pump and water distribution.
+- Use water treatment to reduce scale, algae and corrosion.
