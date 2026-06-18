@@ -72,7 +72,21 @@ export async function searchRelevantChunks(query: string, limit = 5) {
 
   if (error) throw new Error(`Vector search failed: ${error.message}`);
 
-  return (data ?? []) as RelevantChunk[];
+  const matches = (data ?? []) as RelevantChunk[];
+  if (matches.length) return matches;
+
+  const fallback = await supabase
+    .from("document_chunks")
+    .select("id, document_id, content, source_name")
+    .order("created_at", { ascending: false })
+    .limit(limit);
+
+  if (fallback.error) throw new Error(`Fallback chunk search failed: ${fallback.error.message}`);
+
+  return (fallback.data ?? []).map((chunk) => ({
+    ...chunk,
+    similarity: 0
+  })) as RelevantChunk[];
 }
 
 export function buildRagContext(chunks: RelevantChunk[]) {
