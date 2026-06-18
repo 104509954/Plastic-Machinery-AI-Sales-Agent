@@ -72,7 +72,7 @@ export async function searchRelevantChunks(query: string, limit = 5) {
 
   if (error) throw new Error(`Vector search failed: ${error.message}`);
 
-  return ((data ?? []) as RelevantChunk[]).filter((chunk) => chunk.similarity > 0.08);
+  return (data ?? []) as RelevantChunk[];
 }
 
 export function buildRagContext(chunks: RelevantChunk[]) {
